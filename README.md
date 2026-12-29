@@ -2,6 +2,8 @@
 
 ![Architecture diagram](docs/images/netflixclone.gif)
 
+The diagram shows the full system, frontend and backend together. This repository is the netflix-backend-api box. It shows the pipeline as it ran for the live deployment, when every push also published the image.
+
 ## What this project is
 
 A Spring Boot API that serves the movie catalog for a Netflix clone. It runs as a Docker container on AWS EC2 and reads its data from MongoDB Atlas.
