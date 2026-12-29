@@ -1,16 +1,45 @@
-name: Build and push docker image
+name: Build and publish backend
 
 on:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build-and-push:
+  build-and-test:
     runs-on: ubuntu-latest
 
-    permissions:
-      contents: read
-      id-token: write
+    steps:
+    - name: Check out the repository
+      uses: actions/checkout@v4
+
+    - name: Set up Java 17
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+        cache: maven
+
+    - name: Build and test
+      env:
+        # Placeholder address. The startup test never reaches a real database.
+        MONGODB_URI: mongodb://localhost:27017/movies
+      run: mvn -B clean verify
+
+    - name: Check that the Docker image builds
+      run: docker build -t netflix-backend:ci .
+
+  # Runs only when started by hand from the Actions tab.
+  # Needs AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_REGION as repository secrets.
+  publish-to-ecr:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build-and-test
+    runs-on: ubuntu-latest
 
     steps:
     - name: Check out the repository
@@ -22,7 +51,7 @@ jobs:
         aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
         aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         aws-region: ${{ secrets.AWS_REGION }}
-        
+
     - name: Login to Amazon ECR
       id: login-ecr
       uses: aws-actions/amazon-ecr-login@v2
